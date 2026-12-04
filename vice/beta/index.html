@@ -464,18 +464,23 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
               A hold is a racetrack pattern that an aircraft flies at a fix while it waits.
               In the scenario information window, the "Hold" column of the arrivals table gives the fix
               where center can hold each arrival.
-              That fix is the first fix after the arrival enters the simulation.
-              Center cannot hold an arrival if a human controller already works it at that point.
+              The scenario can name that fix.
+              Otherwise, it is the first fix after the arrival enters the simulation.
+              Center cannot hold an arrival that a human controller works from the start.
             </p>
             <p>If you select the check box in the "Hold" column, center holds the arrivals that enter after that.
-              They hold at that fix, 1,000' apart.
+              It also holds the arrivals that it still works and that are more than 1 nm from the fix.
+              If center offered you the handoff of one of those arrivals and you did not accept it, center takes the handoff back.
+              The arrivals hold at that fix, 1,000' apart.
               Each new arrival enters the hold at the top, and the others descend to make room for it.
               The arrivals fly the charted hold at the fix, or a standard hold if the fix has none.
               When five arrivals hold, <i>vice</i> launches no more of those arrivals.
-              Arrivals whose routes pass the same fix share one holding stack, so center holds them together.
+              Arrivals with the same holding fix share one holding stack, so center holds them together.
+              Only the first of those arrivals in the table has the check box.
             </p>
             <p>If you clear the check box, center releases the arrivals from the bottom up.
-              Each one continues along its route at its holding altitude.
+              Each one continues along its route with the altitude clearance that it had before the hold, for example a descent via its STAR.
+              Center hands off an arrival that it held as the arrival flies back to the fix to leave the hold.
             </p>
             <br>
           </section>
@@ -606,6 +611,14 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                     <td><code>H050</code>, <code>H</code></td>
                   </tr>
                   <tr>
+                    <td><code>HRWY</code></td>
+                    <td>Directs the aircraft to fly runway heading. An aircraft that was cleared for an approach or
+                      went around flies the heading of that approach's runway, and any approach clearance is cancelled.
+                      A departure flies the heading of the runway that it departed. It must be within 3 nautical miles of
+                      the departure end of the runway. Other pilots refuse.</td>
+                    <td><code>HRWY</code></td>
+                  </tr>
+                  <tr>
                     <td><code>L<var>heading</var></code></td>
                     <td>Directs the aircraft to turn left to the specified heading.</td>
                     <td><code>L130</code></td>
@@ -641,6 +654,30 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                     <td><code>RD<var>fix</var></code></td>
                     <td>Proceed right direct to the given fix (forces a right turn).</td>
                     <td><code>RDHAYES</code></td>
+                  </tr>
+                  <tr>
+                    <td><code>H<var>heading</var>/D<var>fix</var></code>, <code>L<var>heading</var>/D<var>fix</var></code>, <code>R<var>heading</var>/D<var>fix</var></code></td>
+                    <td>"Fly heading <i>heading</i>, when able, proceed direct <i>fix</i>."
+                    The direct can also be <code>LD<var>fix</var></code> or <code>RD<var>fix</var></code> to force the turn.
+                    The aircraft goes direct to the fix, and its readback includes the heading.</td>
+                    <td><code>L120/DWAVEY</code>, <code>H090/RDHAYES</code></td>
+                  </tr>
+                  <tr>
+                    <td><code>LV<var>altitude</var>/<var>command</var></code>, <code>RC<var>altitude</var>/<var>command</var></code></td>
+                    <td><p>"Leaving <i>altitude</i>, ..." and "reaching <i>altitude</i>, ...": the aircraft follows
+                    <var>command</var> when it leaves or reaches the altitude, given in hundreds of feet.
+                    The <var>command</var> is written as it is given alone. It can be a heading, turn, or direct-to
+                    (<code>H</code>, <code>L</code>, <code>R</code>, <code>T</code>, <code>D</code>, <code>LD</code>,
+                    <code>RD</code>), a speed (<code>S</code>, <code>M</code>, <code>SPUB</code>, <code>SMIN</code>,
+                    <code>SMAX</code>), or a frequency change (<code>FC</code>, <code>TO</code>). The climb or descent is
+                    normally given first: <code>D50 LV100/DWAVEY</code>.</p>
+                    <p>If the aircraft's altitude instructions do not take it to the altitude, or away from it for
+                    <code>LV</code>, the pilot is unable. An aircraft that is already at the altitude for <code>RC</code>
+                    follows the command at once. A later altitude that does not take the aircraft there cancels the
+                    instruction. A later heading or direct-to cancels one for a heading or direct-to, and a later speed
+                    cancels one for a speed. A Mach number starts no lower than FL240.</p></td>
+                    <td><code>LV30/H010</code>, <code>LV130/R100</code>, <code>RC100/DWAVEY</code>, <code>LV100/S300</code>,
+                    <code>RC240/M78</code>, <code>LV100/FC</code></td>
                   </tr>
                   <tr>
                     <td><code>D<var>fix</var>/H<var>heading</var></code></td>
@@ -683,8 +720,17 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                     <td>Directs an aircraft that has been assigned a heading to resume its SID or STAR: it flies the
                     heading until it intercepts the procedure and then continues along it. Like a vector followed by a
                     direct-to, this doesn't restore a climb via or descend via clearance; issue <code>CVS</code> or
-                    <code>DVS</code> again as needed.</td>
-                    <td><code>RSTAR</code></td>
+                    <code>DVS</code> again as needed.
+                    An aircraft that is not on a heading, such as one just sent direct to a fix of the procedure, is
+                    already on its way back. It reads back the instruction and continues along its route, if the route
+                    follows the procedure.</td>
+                    <td><code>RSTAR</code>, <code>DCAMRN RSTAR</code></td>
+                  </tr>
+                  <tr>
+                    <td><code>ERSID</code>[<code>/</code><var>fix</var>], <code>ERSTAR</code>[<code>/</code><var>fix</var>]</td>
+                    <td>"Expect to resume the SID/STAR", at the fix if one is given. A direct to that fix later
+                    takes effect sooner, because the pilot is ready for it.</td>
+                    <td><code>ERSTAR/CAMRN</code>, <code>ERSID</code></td>
                   </tr>
                   <tr>
                     <td><code>H<var>heading</var>/J</code>, <code>L<var>heading</var>/J</code>, <code>R<var>heading</var>/J</code></td>
@@ -786,6 +832,18 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                     <td><code>A120</code></td>
                   </tr>
                   <tr>
+                    <td><code>D<var>alt</var>/PD</code>, <code>C<var>alt</var>/PD</code>, <code>D<var>alt</var>/PD<var>alt2</var></code></td>
+                    <td>"Descend (or climb) at pilot's discretion, maintain (alt)". A descent waits until a 3 degree
+                      path down to the next altitude restriction on the route, or to the arrival airport within 200
+                      miles, reaches the aircraft, and then follows it. Without such a path, and in a climb, the
+                      aircraft goes at about 1,000 feet per minute. With <var>alt2</var>, the aircraft first climbs or
+                      descends promptly to <var>alt2</var>, as in "descend now and maintain FL240, pilot's
+                      discretion after reaching FL280". With a <code>T</code> ahead of it, as in
+                      <code>TD60/PD</code>, the climb or descent waits until the aircraft finishes a
+                      controller-specified speed change, as with <code>TD</code>.</td>
+                    <td><code>D60/PD</code>, <code>C350/PD</code>, <code>D240/PD280</code>, <code>TD60/PD</code></td>
+                  </tr>
+                  <tr>
                     <td><code>ED</code>[<var>alt</var>]</td>
                     <td>Directs the aircraft to expedite the descent to its
                     assigned altitude. Optionally specify an altitude to expedite through
@@ -854,6 +912,15 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                     <td><code>DVS/A120</code></td>
                   </tr>
                   <tr>
+                    <td><code>DVS/R<var>rwy</var></code>, <code>DVS/L<var>dir</var></code></td>
+                    <td>"Descend via the STAR, runway (rwy) transition" or "descend via the STAR, landing (direction)":
+                    the aircraft flies the STAR's transition to that runway. <var>dir</var> is <code>N</code>, <code>S</code>,
+                    <code>E</code>, or <code>W</code>, and names the transition of an arrival runway in use that faces
+                    that way, or else the first such transition in runway order. A STAR without runway transitions
+                    flies as with <code>DVS</code>. Either may follow <code>/A<var>alt</var></code>.</td>
+                    <td><code>DVS/R22L</code>, <code>DVS/LS</code>, <code>DVS/A120/LS</code></td>
+                  </tr>
+                  <tr>
                     <td><code>SA</code></td>
                     <td>Directs the aircraft to say its current altitude.</td>
                     <td><code>SA</code></td>
@@ -888,8 +955,18 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                       applied after the aircraft climbs or descends to the
                       most recent controller-specified altitude.
                       As with <code>S</code>, speed restrictions are
-                      canceled at 5 mile final.</td>
-                    <td><code>TS210</code></td>
+                      canceled at 5 mile final.
+                      <code>TS-<var>knots</var></code> and <code>TS+<var>knots</var></code>
+                      give a change of speed after the altitude.</td>
+                    <td><code>TS210</code>, <code>TS-20</code></td>
+                  </tr>
+                  <tr>
+                    <td><code>S-<var>knots</var></code>, <code>S+<var>knots</var></code></td>
+                    <td>"Reduce speed (knots) knots" or "increase speed (knots) knots".
+                      The change is from the assigned speed. If no speed is assigned, the change is from
+                      the present speed, rounded to 10 knots. The sign comes before the number. A sign
+                      after the number gives a speed floor or ceiling.</td>
+                    <td><code>S-20</code>, <code>S+10</code></td>
                   </tr>
                   <tr>
                     <td><code>M<var>mach</var></code></td>
@@ -920,6 +997,13 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                     <td><code>SPRES</code></td>
                   </tr>
                   <tr>
+                    <td><code>SPUB</code></td>
+                    <td>"Resume published speed": the aircraft stops flying the speeds that you assigned and
+                      flies the published speeds of its route again, starting with the speed it carries
+                      from the last fix that had one. Use <code>S</code> to cancel all speed restrictions.</td>
+                    <td><code>SPUB</code></td>
+                  </tr>
+                  <tr>
                     <td><code>S<var>kts</var>+</code></td>
                     <td>Assigns a speed floor: aircraft should fly at or above the specified speed.</td>
                     <td><code>S180+</code></td>
@@ -931,9 +1015,13 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                   </tr>
                   <tr>
                     <td><code>S<var>kts</var>/U<var>spec</var></code></td>
-                    <td>Assigns a speed restriction for an aircraft cleared for an approach until a specified point.
-                      The specification may be a fix name, a number (for mile final), or a number followed by <code>DME</code>.</td>
-                    <td><code>S210/U5</code>, <code>S210/U5DME</code>, <code>S210/UROSLY</code></td>
+                    <td>Assigns a speed restriction until a specified point. At that point the restriction ends,
+                      and the aircraft flies the published speeds of its route.
+                      The specification may be a fix name, <code>FAF</code> for the final approach fix of
+                      the assigned approach, a number (for mile final), or a number followed by <code>DME</code>.
+                      A mile final or a DME distance ends the restriction only after the aircraft is cleared
+                      for the approach.</td>
+                    <td><code>S210/U5</code>, <code>S210/U5DME</code>, <code>S210/UROSLY</code>, <code>S170/UFAF</code></td>
                   </tr>
                   <tr>
                     <td><code>S<var>kts</var>/U<var>fix</var>/<var>kts</var></code>[<code>/U<var>fix</var>/<var>kts</var></code>]...</td>
@@ -1052,8 +1140,9 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                   <tr>
                     <td><code>E<var>approach</var></code></td>
                     <td>Tells the aircraft to expect the specified
-                    approach. This command must be used before an aircraft
-                    is cleared for an approach and it also adds the approach
+                    approach. An aircraft must be told to expect an approach
+                    before it is cleared for it, unless its route leads onto
+                    the approach. This command also adds the approach
                     fixes to the end of the aircraft's route.</td>
                     <td><code>EI2L</code></td>
                   </tr>
@@ -1066,24 +1155,38 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                   <tr>
                     <td><code>C<var>approach</var></code></td>
                     <td>Clears the aircraft for the specified
-                    approach. The aircraft must have been told to expect the approach before it is cleared for it.
+                    approach. The aircraft must have been told to expect the approach before it is cleared for it,
+                    unless it was told to expect no approach and its route leads onto this one.
                     For a visual approach, the pilot must have reported seeing the airport, an aircraft to follow, or a landmark (for a charted visual approach).</td>
                     <td><code>CI2L</code></td>
                   </tr>
                   <tr>
                     <td><code>C</code></td>
-                    <td>Clears the aircraft for the approach that was previously assigned.</td>
+                    <td>Clears the aircraft for the approach that was previously assigned.
+                    If no approach was assigned, the pilot chooses an instrument approach that the
+                    route leads onto, to a runway in use for arrivals.</td>
                     <td><code>C</code></td>
+                  </tr>
+                  <tr>
+                    <td><code>CRWY<var>runway</var></code></td>
+                    <td>Clears the aircraft for an approach to the given runway, of the pilot's choice:
+                    the previously-assigned approach if it is to that runway, or if no approach was assigned,
+                    an instrument approach to the runway that the route leads onto.</td>
+                    <td><code>CRWY25L</code></td>
                   </tr>
                   <tr>
                     <td><code>A<var>fix</var>/C</code>[<var>approach</var>]</td>
                     <td>Clears the aircraft for the approach when
                     it passes the given fix. The approach identifier is optional;
-                    if not specified, uses the previously-assigned approach.
+                    if not specified, uses the previously-assigned approach,
+                    or if there is none, the pilot's choice of an approach
+                    through the fix, as for <code>C</code>.
+                    The approach can also be <code>RWY</code> and a runway, as for
+                    <code>CRWY</code><var>runway</var>.
                     The fix must be on the aircraft's route, or, for an aircraft
                     on a heading to intercept the approach, on the approach
                     course after the point where the aircraft will join it.</td>
-                    <td><code>AROSLY/C</code></td>
+                    <td><code>AROSLY/C</code>, <code>ACRCUS/CRWY25L</code></td>
                   </tr>
                   <tr>
                     <td><code>A<var>fix</var>/I</code></td>
@@ -1110,15 +1213,44 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                     <td><code>AROSLY/D30</code></td>
                   </tr>
                   <tr>
+                    <td><code>A<var>fix</var>/TO</code>[<code>/<var>freq</var></code>], <code>A<var>fix</var>/FC</code></td>
+                    <td>"Contact tower at (fix)" or "contact (the next controller) at (fix)": the aircraft changes
+                      frequency, as <code>TO</code> or <code>FC</code> does, when it passes the fix. <code>FAF</code>
+                      names the final approach fix of the assigned approach.</td>
+                    <td><code>AROSLY/TO</code>, <code>AROSLY/TO/118100</code>, <code>AFAF/TO</code>, <code>ACAMRN/FC</code></td>
+                  </tr>
+                  <tr>
                     <td><code>CAC</code></td>
                     <td>Cancels approach clearance for an aircraft.</td>
                     <td><code>CAC</code></td>
                   </tr>
                   <tr>
+                    <td><code>GOA</code></td>
+                    <td>"Go around." An aircraft that is cleared for an approach leaves it, flies to the end of the runway,
+                      and then flies the runway's go-around heading. It climbs to the go-around altitude, or maintains its
+                      altitude if it is higher. It stays on your frequency. Other instructions can follow.</td>
+                    <td><code>GOA</code>, <code>GOA HRWY A30</code></td>
+                  </tr>
+                  <tr>
+                    <td><code>SAYAPP</code></td>
+                    <td>"Say approach request." An IFR arrival names the approach it would like. It picks one of the
+                    approaches to a runway in use for arrivals, or a visual approach if the weather allows one.
+                    Most pilots ask for an ILS or a visual approach, fewer for an RNAV approach, and few for the others.</td>
+                    <td><code>SAYAPP</code></td>
+                  </tr>
+                  <tr>
+                    <td><code>REPEST</code></td>
+                    <td>"Report established." An aircraft that is cleared for an approach calls
+                    "established" when it is established on the approach, or at once if it already is.
+                    An aircraft that is not cleared for an approach says so.</td>
+                    <td><code>REPEST</code></td>
+                  </tr>
+                  <tr>
                     <td><code>CSI<var>approach</var></code></td>
                     <td>Clears the aircraft "straight in" for the specified approach.
                       (This command is only useful for approaches that include procedure turns.)
-                      The aircraft must have been told to expect the approach before it is cleared for it.</td>
+                      The approach can be left out or given as <code>RWY</code> and a runway, as for <code>C</code>,
+                      and the same rules apply to an approach the aircraft was not told to expect.</td>
                     <td><code>CSII6</code></td>
                   </tr>
                   <tr>
@@ -1155,9 +1287,10 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                     <td><code>RP/3/3</code>, <code>RP/BRIDGE</code>, <code>RP/3/3/BRIDGE</code></td>
                   </tr>
                   <tr>
-                    <td><code>CVA<var>runway</var></code></td>
+                    <td><code>CVA</code>[<var>runway</var>]</td>
                     <td>Clears the aircraft for a visual approach to the
-                    specified runway. Requires the pilot to have the
+                    specified runway, or to the runway of the approach it
+                    was told to expect if the runway is left out. Requires the pilot to have the
                     field in sight (via AP command or spontaneous
                     report) or preceding traffic in sight (via traffic
                     advisory). The aircraft will fly a straight-in
@@ -1190,9 +1323,28 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                 </thead>
                 <tbody>
                   <tr>
-                    <td><code>A</code></td>
-                    <td>"Altitude your discretion, maintain VFR".</td>
-                    <td><code>A</code></td>
+                    <td><code>VFR</code></td>
+                    <td>"Maintain VFR". The aircraft continues as it was.</td>
+                    <td><code>VFR</code></td>
+                  </tr>
+                  <tr>
+                    <td><code>VFR/A<var>alt</var></code>[<code>-</code>]</td>
+                    <td>"Maintain VFR at <i>alt</i>", which assigns the altitude, given in hundreds of feet.
+                    With <code>-</code>, "maintain VFR at or below <i>alt</i>": the aircraft descends to the altitude
+                    if it is above it and climbs no higher than it.</td>
+                    <td><code>VFR/A45</code>, <code>VFR/A45-</code></td>
+                  </tr>
+                  <tr>
+                    <td><code>VFR/A</code></td>
+                    <td>"VFR, altitude your discretion". This removes an altitude given with <code>VFR/A<var>alt</var></code>
+                    or another altitude command.</td>
+                    <td><code>VFR/A</code></td>
+                  </tr>
+                  <tr>
+                    <td><code>POC</code></td>
+                    <td>"Proceed on course". An aircraft on a heading goes back to its route, as for <code>RON</code>.
+                    An aircraft that is already on its route continues along it.</td>
+                    <td><code>POC</code></td>
                   </tr>
                   <tr>
                     <td><code>RON</code></td>
@@ -1201,7 +1353,8 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                   </tr>
                   <tr>
                     <td><code>RST</code></td>
-                    <td>"Radar services terminated, squawk VFR, frequency change approved".</td>
+                    <td>"Radar services terminated, squawk VFR, frequency change approved". The pilot squawks 1200 and
+                      leaves your frequency a few seconds after the readback. A correction in that time keeps them on it.</td>
                     <td><code>RST</code></td>
                   </tr>
                   <tr>
@@ -1227,8 +1380,16 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                     <td><code>TRAFFIC/<var>oclock</var>/<var>miles</var>/<var>alt</var></code></td>
                     <td>Issues a traffic advisory (e.g., "traffic, 10 o'clock, 2 miles, 3,000").
                     The altitude is given in hundreds of feet, or <code>UNK</code> if it is unknown.
+                    With a sign first, the altitude is above (<code>+</code>) or below (<code>-</code>) the aircraft:
+                    <code>-10</code> is "one thousand feet below you".
                     The pilot reports the traffic in sight or "looking", depending on conditions.</td>
-                    <td><code>TRAFFIC/10/2/30</code></td>
+                    <td><code>TRAFFIC/10/2/30</code>, <code>TRAFFIC/10/2/-10</code></td>
+                  </tr>
+                  <tr>
+                    <td><code>TRAFFIC/NOMORE</code></td>
+                    <td>"Traffic no factor" or "traffic no longer observed". The pilot stops looking for the traffic
+                    that you called, and does not report it in sight later.</td>
+                    <td><code>TRAFFIC/NOMORE</code></td>
                   </tr>
                   <tr>
                     <td><code>TRAFFIC</code></td>
@@ -1250,6 +1411,29 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                     <td><code>APPROVED</code></td>
                     <td>Approves a pilot's offer to maintain visual separation after a traffic advisory. The pilot does not read back this command.</td>
                     <td><code>APPROVED</code></td>
+                  </tr>
+                  <tr>
+                    <td><code>UP</code></td>
+                    <td>"Are you with me?" A pilot who is waiting to call you, for example to check in, makes the call at once.
+                    Other pilots reply with their callsign.</td>
+                    <td><code>UP</code></td>
+                  </tr>
+                  <tr>
+                    <td><code>ROGER</code></td>
+                    <td>The pilot acknowledges with "roger". Speech to text gives this command for information that
+                    asks nothing of the pilot, such as "expect higher in five miles".</td>
+                    <td><code>ROGER</code></td>
+                  </tr>
+                  <tr>
+                    <td><code>SAC</code></td>
+                    <td>"Say aircraft type." The pilot says what type of aircraft they are flying.</td>
+                    <td><code>SAC</code></td>
+                  </tr>
+                  <tr>
+                    <td><code>CALLSIGN</code></td>
+                    <td>The pilot says their callsign. Speech to text gives this command to the aircraft that you heard
+                    last when you ask "last aircraft, say callsign again".</td>
+                    <td><code>CALLSIGN</code></td>
                   </tr>
                   <tr>
                     <td><code>X</code></td>
@@ -1295,7 +1479,10 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
               <img src="stt-settings.png" srcset="stt-settings-2x.png 2x" width="380" height="166">
             </div><br>
             <p>It's important to make sure that the correct microphone is selected, if you have more than one (e.g. a headset and the built-in microphone).
-              By default, the push-to-talk key is <code>;</code>, though this can be changed to another key.
+              By default, the push-to-talk key is <code>;</code>.
+              To use a different key, click "Change Key" and press the new key.
+              You can also press one of the side buttons on your mouse (mouse buttons 4 and 5) instead of a key.
+              The left, right, and middle mouse buttons are not available because the radar scopes use them.
               The model allows selection of different speech-to-text transcription models; <i>vice</i> tries to choose one that gives
               a reasonable balance of accuracy and speed for your system.
               If you try a different model and are happier with the overall experience, please report your findings on the <i>vice</i> discord!
@@ -1325,8 +1512,8 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
               <tbody>
                 <tr><td>Assign Altitude</td>
                   <td>
-                    <i>Maintain (altitude)</i> /  <i>Descend and maintain (altitude)</i> /  <i>Climb and maintain (altitude)</i> / 
-                    <i>Altitude your discretion</i> (for VFRs).
+                    <i>Maintain (altitude)</i> /  <i>Descend and maintain (altitude)</i> /  <i>Climb and maintain (altitude)</i>.
+                    For VFR aircraft, see <a href="#spoken-vfr">below</a>.
                   </td>
                 </tr>
                 <tr><td>Altitude at Fix</td>
@@ -1362,7 +1549,15 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                 </tr>
                 <tr><td>Say Altitude</td>
                   <td>
-                    <i>Say altitude</i>
+                    <i>Say altitude</i> / <i>Say flight level</i>
+                  </td>
+                </tr>
+                <tr><td>Pilot's Discretion</td>
+                  <td>
+                    <i>Descend at pilot's discretion, maintain (altitude)</i> / <i>Pilot's discretion, descend and maintain (altitude)</i> /
+                    <i>Climb and maintain (altitude) at pilot's discretion</i> /
+                    <i>Descend now to (altitude), then descend at pilot's discretion, maintain (altitude)</i> /
+                    <i>Descend now and maintain (altitude), pilot's discretion after reaching (altitude)</i>
                   </td>
                 </tr>
               </tbody>
@@ -1386,11 +1581,25 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                     <i>Climb via the (SID), except maintain (altitude)</i> /  <i>Climb via SID, except maintain (speed) knots</i> /  <i>Descend via the (STAR), except maintain (altitude) and (speed) knots</i> /  <i>Descend via the (STAR), except maintain (speed) or greater</i> /  <i>Descend via the arrival, except do not exceed (speed)</i> /  <i>Climb via the (SID), except maintain mach (mach)</i>
                   </td>
                 </tr>
+                <tr><td>Descend Via, Runway Transition</td>
+                  <td>
+                    <i>Descend via the (STAR), runway (runway) transition</i> / <i>Descend via the (STAR), (airport) landing south</i>.
+                    The aircraft flies the STAR's transition to that runway, or to a runway in use that faces the direction of landing.
+                    An <i>except maintain</i> clause may follow.
+                  </td>
+                </tr>
                 <tr><td>Resume SID/STAR</td>
                   <td>
                     <i>Resume the (SID) departure</i> / <i>Rejoin the (STAR) arrival</i> / <i>Join the SID</i> /
-                    <i>Intercept the arrival</i> / <i>Fly heading (heading), resume the (STAR)</i>.
-                    For an aircraft on a heading; it flies the heading until it intercepts the procedure.
+                    <i>Intercept the arrival</i> / <i>Fly heading (heading), resume the (STAR)</i> /
+                    <i>Proceed direct (fix), resume the arrival</i>.
+                    An aircraft on a heading flies the heading until it intercepts the procedure.
+                  </td>
+                </tr>
+                <tr><td>Expect to Resume SID/STAR</td>
+                  <td>
+                    <i>Expect to resume the arrival at (fix)</i> / <i>Expect to rejoin the (STAR) at (fix)</i> /
+                    <i>Expect to resume the SID</i>
                   </td>
                 </tr>
               </tbody>
@@ -1410,9 +1619,32 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                     <i>Fly heading (heading)</i>
                   </td>
                 </tr>
+                <tr><td>Heading, When Able Direct</td>
+                  <td>
+                    <i>Turn left heading (heading), when able proceed direct (fix)</i> /
+                    <i>Fly heading (heading), when able turn right direct (fix)</i>
+                  </td>
+                </tr>
+                <tr><td>Leaving or Reaching an Altitude</td>
+                  <td>
+                    <i>Leaving (altitude), turn right heading (heading)</i> /
+                    <i>Passing (altitude), proceed direct (fix)</i> /
+                    <i>Reaching (altitude), fly heading (heading)</i> /
+                    <i>Upon reaching (altitude), turn left direct (fix)</i> /
+                    <i>Leaving (altitude), increase speed to (speed)</i> /
+                    <i>Reaching (altitude), maintain mach (number)</i> /
+                    <i>Leaving (altitude), resume normal speed</i> /
+                    <i>Reaching (altitude), contact departure</i>
+                  </td>
+                </tr>
                 <tr><td>Present Heading</td>
                   <td>
                     <i>Fly present heading</i>
+                  </td>
+                </tr>
+                <tr><td>Runway Heading</td>
+                  <td>
+                    <i>Fly runway heading</i> / <i>Maintain runway heading</i> / <i>Continue runway heading</i>
                   </td>
                 </tr>
                 <tr><td>Turn Degrees</td>
@@ -1466,6 +1698,12 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                     <i>Speed (speed)</i> /  <i>Maintain (speed) knots</i>
                   </td>
                 </tr>
+                <tr><td>Change Speed</td>
+                  <td>
+                    <i>Reduce speed (number) knots</i> / <i>Increase speed (number) knots</i> /
+                    <i>Slow (number) knots</i>. Say the word "knots". The number is from 5 to 50.
+                  </td>
+                </tr>
                 <tr><td>Assign Mach</td>
                   <td>
                     <i>Reduce mach to Mach (mach)</i> /  <i>Slow to Mach (mach)</i> /  <i>Increase to Mach (mach)</i> / 
@@ -1511,7 +1749,10 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                 <tr><td>Altitude after Fix</td>
                   <td>
                     <i>After (fix), climb and maintain (altitude)</i> /
-                    <i>After (fix), descend and maintain (altitude)</i>
+                    <i>After (fix), descend and maintain (altitude)</i> /
+                    <i>Descend via the (STAR), except after (fix) maintain (altitude)</i> /
+                    <i>Climb via SID, except after (fix) maintain (altitude)</i> /
+                    <i>Maintain (altitude) until (fix), then descend and maintain (altitude)</i>
                   </td>
                 </tr>
                 <tr><td>Speed after Altitude</td>
@@ -1532,7 +1773,14 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                 <tr><td>Cancel Speed</td>
                   <td>
                     <i>Cancel speed restrictions</i> /  <i>Resume normal speed</i> / <i>Speed your discretion</i> /
-                    <i>Comply with speed restrictions</i> / <i>Delete speed restrictions</i> / <i>No speed restrictions</i>
+                    <i>Delete speed restrictions</i> / <i>No speed restrictions</i>
+                  </td>
+                </tr>
+                <tr><td>Resume Published Speed</td>
+                  <td>
+                    <i>Resume published speed</i> / <i>Comply with speed restrictions</i>.
+                    "Maintain (speed) knots until (fix), then resume published speed" is one instruction:
+                    the speed ends at the fix.
                   </td>
                 </tr>
                 <tr><td>Maintain Present Speed</td>
@@ -1568,12 +1816,15 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                 </tr>
               </tbody>
             </table>
-            <p>When a speed instruction is given after an approach clearance, the following qualifiers may be added:
+            <p>You can add one of the following qualifiers to a speed instruction. The speed ends at the point
+              that you give, and then the aircraft flies the published speeds of its route.
+              "Maintain that until ..." adds a qualifier to the speed of the instruction before it.
             </p>
             <ul>
-              <li>"... until X mile final"</li>
-              <li>"... until X DME"</li>
-              <li>"... until (fix)" (generally, the FAF).</li>
+              <li>"... until (fix)"</li>
+              <li>"... until the final approach fix" / "... until the marker" / "... to the outer marker"</li>
+              <li>"... until X mile final", after an approach clearance</li>
+              <li>"... until X DME", after an approach clearance</li>
             </ul>
             <h3 id="spoken-routing">Routing and Holds</h3>
             <table class="table">
@@ -1597,20 +1848,21 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                 </tr>
                 <tr><td>Expect Direct (STT only)</td>
                   <td>
-                    <i>Expect direct (fix)</i> / <i>Expect to rejoin the arrival at (fix)</i> /
-                    <i>Expect to resume the arrival at (fix)</i>
+                    <i>Expect direct (fix)</i>
                   </td>
                 </tr>
                 <tr><td>Depart Fix</td>
                   <td>
-                    <i>Depart (fix) heading (heading)</i>
+                    <i>Depart (fix) heading (heading)</i> / <i>After (fix), proceed direct (fix)</i>
                   </td>
                 </tr>
                 <tr><td>Hold</td>
                   <td>
                     <i>Hold at (fix)</i> /  <i>Hold (direction) of (fix)</i> /  <i>Hold at (fix) as published</i>.
-                    For non-published holds, <i>on the (number) radial</i>, <i>(number) minute legs</i> and <i>left/right turns</i>
-                    may also be specified.
+                    For non-published holds, <i>on the (number) radial</i>, <i>(number) minute legs</i> or <i>(number) mile legs</i>,
+                    and <i>left/right turns</i> may also be specified. The turns are right unless you say otherwise.
+                    <i>Cleared to (fix), hold (direction), as published</i> sends the aircraft direct to the fix to hold
+                    there.
                   </td>
                 </tr>
               </tbody>
@@ -1631,7 +1883,7 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                 </tr>
                 <tr><td>Cleared Approach</td>
                   <td>
-                    <i>Cleared (approach)</i> /  <i>Cleared straight in (approach)</i> /  <i>At (fix) cleared (approach)</i> /  <i>At (fix) cleared straight in (approach)</i>. Note: a speed assignment after an approach clearance is interpreted as until 5 DME.
+                    <i>Cleared (approach)</i> /  <i>Cleared straight in (approach)</i> /  <i>At (fix) cleared (approach)</i> /  <i>At (fix) cleared straight in (approach)</i> /  <i>Cleared approach</i> /  <i>Cleared approach runway (runway)</i> /  <i>At (fix) cleared approach</i> /  <i>At (fix) cleared approach runway (runway)</i>. Note: a speed assignment after an approach clearance is interpreted as until 5 DME.
                   </td>
                 </tr>
                 <tr><td>Intercept Localizer / Approach Course</td>
@@ -1650,9 +1902,24 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                     <i>Expect [the] approach</i>
                   </td>
                   </tr>
+                <tr><td>Go Around</td>
+                  <td>
+                    <i>Go around</i> / <i>Go around, fly runway heading, maintain (altitude)</i>
+                  </td>
+                </tr>
                 <tr><td>Cancel Approach</td>
                   <td>
                     <i>Cancel approach clearance</i>
+                  </td>
+                </tr>
+                <tr><td>Say Approach Request</td>
+                  <td>
+                    <i>Say approach request</i>
+                  </td>
+                </tr>
+                <tr><td>Report Established</td>
+                  <td>
+                    <i>Report established</i> / <i>Report established on the localizer</i>
                   </td>
                 </tr>
                 <tr><td>Cleared Visual Approach</td>
@@ -1664,11 +1931,14 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                   <td>
                     <i>Airport (N) o'clock (N) miles</i> /  <i>Field (N) o'clock (N) miles</i> /
                     <i>(airport name) is at your (N) o'clock (N) miles</i> /
+                    <i>Report (airport name) in sight, (N) o'clock (N) miles</i> /
+                    <i>Advise when you have the (field|airport) in sight at your (N) o'clock and (N) miles</i>
                   </td>
                 </tr>
                 <tr><td>Airport in Sight Inquiry</td>
                   <td>
-                    <i>Do you have the (field|airport) in sight?</i> /  <i>Report the (field|airport) in sight</i>.
+                    <i>Do you have the (field|airport) in sight?</i> /  <i>Report the (field|airport) in sight</i> /
+                    <i>Advise when you have the (field|airport) in sight</i>.
                     The airport's name may be given in place of "the field" or "the airport", as in <i>Do you have Kennedy in sight?</i>
                     Whether the pilot reports the airport in sight depends on distance and the effective visual range.
                   </td>
@@ -1694,7 +1964,8 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
               <tbody>
                 <tr><td>Squawk Beacon Code</td>
                   <td>
-                    <i>Squawk (code)</i>
+                    <i>Squawk (code)</i> / <i>Squawk VFR</i>.
+                    After <i>radar service terminated</i>, the pilot squawks 1200 without being told.
                   </td>
                 </tr>
                 <tr><td>Ident</td>
@@ -1715,6 +1986,23 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                 <tr><td>Resume Own Navigation</td>
                   <td>
                     <i>Resume own navigation</i>
+                  </td>
+                </tr>
+                <tr><td>Maintain VFR</td>
+                  <td>
+                    <i>Maintain VFR</i> / <i>Maintain VFR at (altitude)</i> / <i>Maintain VFR at or below (altitude)</i>
+                  </td>
+                </tr>
+                <tr><td>Altitude Discretion</td>
+                  <td>
+                    <i>Altitude your discretion</i> / <i>VFR altitude your discretion</i> /
+                    <i>Resume appropriate VFR altitudes</i>. The pilot returns to their own cruising altitude, which follows
+                    the VFR cruising altitudes for the direction of flight.
+                  </td>
+                </tr>
+                <tr><td>Proceed on Course</td>
+                  <td>
+                    <i>Proceed on course</i>
                   </td>
                 </tr>
                 <tr><td>Radar Services Terminated</td>
@@ -1743,6 +2031,13 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                     <i>Contact (facility) (frequency)</i>
                   </td>
                 </tr>
+                <tr><td>Frequency Change at a Fix</td>
+                  <td>
+                    <i>Contact tower (frequency) at (fix)</i> / <i>At (fix), contact tower</i> /
+                    <i>Contact tower at the final approach fix</i> / <i>Contact (facility) (frequency) at (fix)</i>.
+                    The pilot changes frequency when the aircraft passes the fix.
+                  </td>
+                </tr>
                 <tr><td>ATIS</td>
                   <td>
                     <i>Information (letter) is current</i> /  <i>Advise you have information (letter)</i>
@@ -1764,6 +2059,22 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                     <i>Traffic (o'clock), (miles), (aircraft type), (altitude)</i> / <i>Traffic (o'clock), (miles), (aircraft type), (altitude), report in sight</i>.
                     The variant <i>Traffic landing the parallel, (o'clock), (miles), ...</i> is also accepted.
                     The phrase <i>altitude unknown</i> (or <i>unknown altitude</i>) may be substituted for the numeric altitude when calling primary-only traffic; the simulator will identify the target by position alone.
+                    The altitude may also be relative to the aircraft: <i>one thousand feet below you</i>, <i>five hundred feet above you</i>.
+                  </td>
+                </tr>
+                <tr><td>Traffic to Follow</td>
+                  <td>
+                    <i>Follow the (aircraft type), (o'clock), (miles), (altitude)</i> is a traffic advisory.
+                    <i>Follow that traffic</i> asks the pilot whether they have it in sight.
+                    With a visual approach clearance (<i>Follow that traffic, cleared visual approach runway (runway)</i>),
+                    the pilot follows the traffic that they have in sight to the runway.
+                  </td>
+                </tr>
+                <tr><td>Traffic No Factor</td>
+                  <td>
+                    <i>Traffic no factor</i> / <i>That traffic will be no factor</i> / <i>Traffic no longer observed</i> /
+                    <i>(o'clock) o'clock traffic no longer observed</i>.
+                    The pilot stops looking for the traffic and replies "roger".
                   </td>
                 </tr>
                 <tr><td>Traffic Has You in Sight</td>
@@ -1775,8 +2086,16 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                 </tr>
                 <tr><td>Traffic in Sight Inquiry</td>
                   <td>
-                    <i>Do you have the traffic in sight?</i> /  <i>Report the traffic in sight</i>: re-asks the pilot whether previously-called traffic (or an obvious nearby aircraft) is in sight.
+                    <i>Do you have the traffic in sight?</i> /  <i>Report the traffic in sight</i> / <i>Do you have it in sight?</i>:
+                    re-asks the pilot whether previously-called traffic (or an obvious nearby aircraft) is in sight.
                     The combined form <i>Report the traffic and the (field|airport) in sight</i> issues both this inquiry and an airport-in-sight inquiry at once.
+                  </td>
+                </tr>
+                <tr><td>Traffic Alert</td>
+                  <td>
+                    <i>Traffic alert, (callsign), turn right immediately heading (heading), climb and maintain (altitude)</i>.
+                    When a transmission has both "alert" and "immediately", the pilot starts on its instructions about
+                    6 seconds sooner than usual.
                   </td>
                 </tr>
                 <tr><td>Caution Wake Turbulence</td>
@@ -1834,6 +2153,30 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                     <i>ATIS (letter) is current / advise you have information (letter)</i>
                   </td>
                 </tr>
+                <tr><td>Expect Higher/Lower</td>
+                  <td>
+                    <i>Expect higher in (N) miles</i> / <i>Expect lower in (N) minutes</i> /
+                    <i>I'll have higher for you in (N) miles</i> / <i>Will give you lower in (N) minutes</i>.
+                    The pilot replies "roger" if nothing else was said.
+                  </td>
+                </tr>
+                <tr><td>Are You With Me?</td>
+                  <td>
+                    <i>Are you with me?</i> / <i>You up?</i> / <i>Are you there?</i>.
+                    A pilot who has been waiting to call you makes the call at once. Other pilots reply with their callsign.
+                  </td>
+                </tr>
+                <tr><td>Say Aircraft Type</td>
+                  <td>
+                    <i>Say aircraft type</i> / <i>Say type aircraft</i> / <i>What type aircraft are you?</i>
+                  </td>
+                </tr>
+                <tr><td>Say Callsign</td>
+                  <td>
+                    <i>Last aircraft, say callsign again</i> / <i>Aircraft calling, state your callsign</i>.
+                    The aircraft that you heard last replies with its callsign.
+                  </td>
+                </tr>
               </tbody>
             </table>
             <h3 id="spoken-misc">Miscellaneous / Filler</h3>
@@ -1845,6 +2188,8 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
               <li>"Roger"</li>
               <li>"Good day", "Seeya", "Hello"</li>
               <li>"Altimeter ..."</li>
+              <li>"Traffic no factor"</li>
+              <li>"Landing south", "(airport) landing north", ...</li>
             </ul>
 
 	  </section><!--//docs-intro-->
@@ -1883,7 +2228,7 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
                 <p>Your browser may warn about the installer being from an unknown publisher and when you run the installer, Windows will put up a window informing you that it has protected your PC and prevented the installer from running. Click "More Info" and then "Run anyway" to proceed with installation.</p>
               </div><!--//callout-block-->
             </div><!--//content-->
-            <a href="https://github.com/mmp/vice/releases/download/v0.15.3/Vice-v0.15.3-installer.msi" class="btn btn-primary"><i class="fas fa-download me-2"></i> Download Vice v0.15.3 for Windows</a>
+            <a href="https://github.com/mmp/vice/releases/download/v0.15.4/Vice-v0.15.4-installer.msi" class="btn btn-primary"><i class="fas fa-download me-2"></i> Download Vice v0.15.4 for Windows</a>
           </section><!--//section-->
           
           <section class="docs-section" id="install-mac">
@@ -1892,7 +2237,7 @@ ZSU, ZBW, ZDC, ZDV, ZFW, ZJX, ZLA, ZLC, ZME, ZNY, and ZTL.
             <p>On a Mac, download the <i>zip</i> file below; it contains a universal binary that runs
               on both Intel and Apple CPUs. Note that MacOS Ventura or a more recent version of OSX is required.
               After opening the <i>zip</i> file, drag <i>Vice.app</i> to your <i>Applications</i> folder to install it.</p>
-            <a href="https://github.com/mmp/vice/releases/download/v0.15.3/Vice-v0.15.3-osx.zip" class="btn btn-primary"><i class="fas fa-download me-2"></i> Download Vice v0.15.3 for Mac</a>
+            <a href="https://github.com/mmp/vice/releases/download/v0.15.4/Vice-v0.15.4-osx.zip" class="btn btn-primary"><i class="fas fa-download me-2"></i> Download Vice v0.15.4 for Mac</a>
           </section><!--//section-->
 
           <section class="docs-section" id="install-linux">
@@ -1920,6 +2265,44 @@ how it simulates aircraft or the STARS interface.
 
           <section class="docs-section" id="releases">
             <h2 class="section-heading">Release History</h2>
+
+            <h3 id="release-0.15.4" data-nav-title="0.15.4">0.15.4 (28 Nov 2026)</h3>
+            <ul>
+              <li>New scenario: ZTL consolidated (Asian Evxn)</li>
+              <li>Scenario updates: BIL (Ryan C), ZAB, NCT, P50 (Ketan K), F11 (Jud Lopez and Michael Knight), D01, C90 (Mike Fries)</li>
+              <li>Major rewrite of speech-to-text processing as well as opt-in transmission recording</li>
+              <li>Push-to-talk can be bound to a side mouse button</li>
+              <li>Center can now be asked to hold arrivals</li>
+              <li>Flight model
+                <ul>
+                  <li>CWT separation is enforced when spawning arrivals and overflights</li>
+                  <li>Improved visual approach intercepts when feeder legs are present</li>
+                  <li>Aircraft downwinds can be cleared for a visual approach</li>
+                  <li>Altitude assignments cancel approach clearances</li>
+                  <li>Added support for &quot;cleared approach&quot; w/o &quot;expect&quot; if the route joins it</li>
+                  <li>Added support for &quot;At (fix), cleared approach runway (runway)&quot; is understood</li>
+                  <li><code>CVA</code> alone clears a visual to the expected runway</li>
+                  <li>Fixed various bugs with route-selection for real-world traffic</li>
+                </ul>
+              </li>
+              <li>STARS
+                <ul>
+                  <li>Multi-track selection is supported when DWELL is off</li>
+                </ul>
+              </li>
+              <li>ERAM
+                <ul>
+                  <li>Pending handoffs blink in the data block again</li>
+                </ul>
+              </li>
+              <li>Facility engineering
+                <ul>
+                  <li>Arrivals and overflights can give an <code>&quot;assigned_altitude&quot;</code> per <code>&quot;initial_altitude&quot;</code></li>
+                  <li>Added is &quot;is_star&quot; to arrivals; false allows keeping hand-written route &quot;waypoints&quot; even if they match a STAR</li>
+                </ul>
+              </li>
+            </ul>
+
 
             <h3 id="release-0.15.3" data-nav-title="0.15.3">0.15.3 (3 Nov 2026)</h3>
             <ul>
@@ -7018,9 +7401,11 @@ SBA, SNA, SCTLA, DCA, Del Rey, SAN, PCT SHD (Ketan K), TPA (Nelson T), AAC, BOS 
             using the mouse wheel; each step increases or decreases the
             radius shown by one nautical mile.  Holding down the control
             key while using the mouse wheel gives three mile steps in the
-            radius.  Zooming and panning the scope in this way can be disabled
-            with <i>vice</i>'s settings window, which is displayed when
-            the <i class="fas fa-cog"></i> in the menubar is clicked.
+            radius.  To turn off zooming and panning with the mouse, select
+            "Lock display" in the STARS section of <i>vice</i>'s settings
+            window. Click the <i class="fas fa-cog"></i> in the menubar to
+            display the settings window. The RANGE and PLACE CNTR buttons
+            still work when the display is locked.
               </p>
             
             <h3 id="stars-character-size">Character Size</h3>
@@ -8020,8 +8405,9 @@ SBA, SNA, SCTLA, DCA, Del Rey, SAN, PCT SHD (Ketan K), TPA (Nelson T), AAC, BOS 
               </tbody>
             </table>
             <p>Dragging with the right mouse button pans the display, and the scroll wheel zooms in and out around
-              the cursor. True north is always at the top of the display. Holding <code>Ctrl</code> and <code>Shift</code>
-              while left-clicking copies the clicked location's latitude and longitude to the clipboard.</p>
+              the cursor, unless "Lock display" is set (see <a href="#eram-settings">Settings</a>). True north is
+              always at the top of the display. Holding <code>Ctrl</code> and <code>Shift</code> while left-clicking
+              copies the clicked location's latitude and longitude to the clipboard.</p>
           </section>
 
           <section class="docs-section" id="eram-datablocks">
@@ -8585,6 +8971,8 @@ SBA, SNA, SCTLA, DCA, Del Rey, SAN, PCT SHD (Ketan K), TPA (Nelson T), AAC, BOS 
             <div class="text-center">
               <img src="eram-tb-mapbright.png" srcset="eram-tb-mapbright-2x.png 2x" width="1043" height="84" style="max-width: 100%; height:auto;" alt="">
             </div><br>
+            <p><code>Ctrl-B</code> sets every <b>BRIGHT</b> menu setting except the map brightness to its initial
+              value.</p>
 
             <h3 id="eram-font">FONT</h3>
             <div class="text-center">
@@ -9291,12 +9679,18 @@ SBA, SNA, SCTLA, DCA, Del Rey, SAN, PCT SHD (Ketan K), TPA (Nelson T), AAC, BOS 
                   <td>While held, show the next two rows of a toolbar menu</td>
                 </tr>
                 <tr>
+                  <td><code>Ctrl-B</code></td>
+                  <td>Set the <a href="#eram-bright"><b>BRIGHT</b></a> menu settings to their initial values</td>
+                </tr>
+                <tr>
                   <td><code>`</code>, <code>~</code>, <code>[</code>, <code>]</code></td>
                   <td>Enter the clear-weather symbol, the overcast symbol, or the departure or destination
                     indicator</td>
                 </tr>
               </tbody>
             </table>
+            <p>The <code>Ctrl</code> key is the ERAM keyboard's <b>MULTI-FUNC</b> key. For example,
+              <b>MULTI-FUNC</b> plus <code>B</code> is <code>Ctrl-B</code>.</p>
             <p>While text is being entered for an annotation, a preference set name, an altitude limit, or a range in
               the Range View, keys go there rather than to the MCA.</p>
           </section>
@@ -9309,6 +9703,8 @@ SBA, SNA, SCTLA, DCA, Del Rey, SAN, PCT SHD (Ketan K), TPA (Nelson T), AAC, BOS 
                 issue instructions to pilots.</li>
               <li><strong>Invert numeric keypad</strong>: data block positions follow a telephone keypad, with 1 at the top
                 left, rather than a numeric keypad.</li>
+              <li><strong>Lock display</strong>: the mouse does not pan or zoom the display. The
+                <a href="#eram-maps">Range View</a> still changes the range.</li>
               <li><strong>Right button acts as left button, left as middle</strong>: for a mouse without a middle
                 button.</li>
             </ul>

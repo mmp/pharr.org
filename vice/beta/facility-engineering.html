@@ -351,7 +351,7 @@
                   after opening the <i>zip</i> file, drag <i>Backshop.app</i> to your <i>Applications</i> folder to
                   install it.
                 </p>
-                <a href="https://github.com/mmp/vice/releases/download/v0.15.3/Backshop-v0.15.3-osx.zip" class="btn btn-primary"><i class="fas fa-download me-2"></i> Download Backshop v0.15.3 for Mac</a>
+                <a href="https://github.com/mmp/vice/releases/download/v0.15.4/Backshop-v0.15.4-osx.zip" class="btn btn-primary"><i class="fas fa-download me-2"></i> Download Backshop v0.15.4 for Mac</a>
             </section>
 
             <section class="docs-section" id="fe-testing-in-vice">
@@ -5427,10 +5427,13 @@
                   </tr>
                   <tr>
                     <td>"assigned_altitude"</td>
-                    <td>Number</td>
+                    <td>Number or array of numbers</td>
                     <td>(<i>Optional</i>) If specified, the aircraft will be descending to the given altitude which it will
                       then maintain until given further directions. If the aircraft should be descending via a STAR that includes
-                      altitude restrictions, leave this unspecified.</td>
+                      altitude restrictions, leave this unspecified.
+                      An array gives one assigned altitude for each "initial_altitude", in the same order: an aircraft
+                      that spawns at the second initial altitude is assigned the second altitude.
+                      A single altitude applies to every aircraft, whichever initial altitude it spawns at.</td>
                   </tr>
                   <tr>
                     <td>"cleared_altitude"</td>
@@ -5475,6 +5478,8 @@
                       command before clearing an aircraft for an approach.). A single string identifying the approach
                       may be given if the STAR only serves one airport.  Otherwise, a dictionary from airport names to approaches
                       may be provided—for example, <code>"expect_approach": { "KFLL": "I0L", "KOPF": "I12" }</code>.
+                      For a visual approach, give "VIS" and the runway, for example <code>"VIS25L"</code>. The airport
+                      must have another approach to that runway, because pilots fly the visual by reference to it.
                       This setting is especially useful in "finals" scenarios.
                     </td>
                   </tr>
@@ -5487,6 +5492,15 @@
                       and an arrival that gives neither shows no route at all.</td>
                   </tr>
                   <tr>
+                    <td>"holding_fix"</td>
+                    <td>String</td>
+                    <td>(<i>Optional</i>) The fix where the center controller holds the arrival's aircraft when the
+                      user asks center to hold arrivals. It must be a fix or navaid on the arrival's route after its first
+                      waypoint. The aircraft must reach it before the route assigns a heading. If it is not given,
+                      center holds the aircraft at the first fix after the first waypoint. A handoff on the route before
+                      the holding fix waits until the aircraft leaves the hold.</td>
+                  </tr>
+                  <tr>
                     <td>"initial_altitude"</td>
                     <td>Number or array of numbers</td>
                     <td>The altitude aircraft will have when first spawned.
@@ -5496,7 +5510,12 @@
                   <tr>
                     <td>"initial_controller"</td>
                     <td>String</td>
-                    <td>The callsign of the controller who is initially tracking the aircraft.</td>
+                    <td>The callsign of the controller who is initially tracking the aircraft.
+                      If it is <code>"none"</code>, no controller tracks the aircraft and it squawks 2000. Its flight
+                      plan is created but is not associated with its track. At its <code>/ho</code> fix, the pilot
+                      calls the handoff controller and reports the aircraft's altitude and its position from a fix
+                      of its route. The controller then radar identifies the aircraft and assigns it the flight
+                      plan's beacon code, and the track associates with the flight plan.</td>
                   </tr>
                   <tr>
                     <td>"initial_speed"</td>
@@ -5510,6 +5529,13 @@
                     <td>"is_rnav"</td>
                     <td>Boolean</td>
                     <td>(<i>Optional</i>) If true, aircraft on this arrival will have the RNAV flag set in their flight plan.</td>
+                  </tr>
+                  <tr>
+                    <td>"is_star"</td>
+                    <td>Boolean</td>
+                    <td>(<i>Optional</i>) If false, <i>vice</i> does not compare hand-written "waypoints" with the
+                      CIFP's record of the "star". The default is true.
+                      See <a href="#fe-arrival-manual-waypoints">below</a>.</td>
                   </tr>
                   <tr>
                     <td>"scratchpad"</td>
@@ -5642,7 +5668,11 @@
               <p>The CIFP also says which airports each STAR serves: one that serves several of them is recorded once under
                 each, so <code>-routes</code> lists it for every one of them.  That is where an arrival that leaves out
                 "airports" takes them from, narrowed to the airports the scenario group has.</p>
-              <p>Alternatively, the waypoints may be specified manually using one required and one optional member.</p>
+              <p id="fe-arrival-manual-waypoints">Alternatively, the waypoints may be specified manually using
+                "waypoints" and "runway_waypoints". By default, if these specify the route of a charted STAR,
+                <i>vice</i> reports an error and gives a "spawn" and "waypoint_actions" to use instead.
+                If the arrival must keep its hand-written route (e.g., because it's a TEC route or other arrival
+                flow that isn't actually a STAR), set "is_star" to false.</p>
                 <table class="table">
                   <thead>
                     <tr>
@@ -5715,8 +5745,11 @@
                   </tr>
                   <tr>
                     <td>"assigned_altitude"</td>
-                    <td>Number</td>
-                    <td>(<i>Optional</i>) If specified, gives a controller-assigned altitude for the aircraft.</td>
+                    <td>Number or array of numbers</td>
+                    <td>(<i>Optional</i>) If specified, gives a controller-assigned altitude for the aircraft.
+                      An array gives one assigned altitude for each "initial_altitude", in the same order: an aircraft
+                      that spawns at the second initial altitude is assigned the second altitude.
+                      A single altitude applies to every aircraft, whichever initial altitude it spawns at.</td>
                   </tr>
                   <tr>
                     <td>"assigned_speed"</td>
@@ -6535,7 +6568,7 @@
                   <tr>
                     <td>"wind"</td>
                     <td>Object</td>
-                    <td>Specifies constraints for selecting wind conditions for the scenario. When a scenario is loaded, <i>vice</i> will randomly select historical weather data that matches the specified wind.
+                    <td>Specifies constraints for selecting wind conditions for the scenario. When a scenario is selected, <i>vice</i> fills in the weather filter in the new simulation window from these values and randomly selects historical weather data that matches the filter.
                       
                       If no wind specifier is provided, vice will automatically select weather compatible with the scenario's runway configuration.
                       <p>
@@ -6560,7 +6593,7 @@
                             <tr>
                               <td>"direction"</td>
                               <td>String</td>
-                              <td>(<i>Optional</i>) Wind direction range in degrees. Ranges must be less than 180 degrees wide and can wrap through north (e.g., "340-20" for a 40-degree range).</td>
+                              <td>(<i>Optional</i>) Wind direction range in magnetic degrees. Ranges must be less than 180 degrees wide and can wrap through north (e.g., "340-20" for a 40-degree range).</td>
                             </tr>
                             <tr>
                               <td>"flight_rules"</td>
@@ -6570,7 +6603,7 @@
                             <tr>
                               <td>"speed"</td>
                               <td>String</td>
-                              <td>(<i>Optional</i>) Wind speed constraint in knots. Formats: "N+" for greater than N knots (e.g., "5+"), "N-" for less than N knots (e.g., "10-"), "N-M" for between N and M knots (e.g., "5-15").</td>
+                              <td>(<i>Optional</i>) Wind speed constraint in knots. Formats: "N+" for N knots or more (e.g., "5+"), "N-" for N knots or less (e.g., "10-"), "N-M" for N to M knots (e.g., "5-15").</td>
                             </tr>
                           </tbody>
                         </table>
